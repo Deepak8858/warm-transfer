@@ -64,7 +64,8 @@ async def lifespan(app: FastAPI):
 
     # Initialize persistence
     try:
-        persistence.init_db()
+        # Optimization: Offload sync DB init to thread pool to avoid blocking event loop
+        await asyncio.to_thread(persistence.init_db)
     except Exception as e:
         logger.warning(f"Could not initialize persistence: {e}")
 
@@ -485,7 +486,9 @@ async def initiate_transfer(request: TransferRequest) -> TransferResponse:
                 "... (Configure GROQ_API_KEY for real AI summary)"
             )
             logger.info("Returning mock summary (Groq not configured or forced)")
-            rec_id = persistence.create_transfer_record(
+            # Optimization: Offload sync DB insert to thread pool to avoid blocking event loop
+            rec_id = await asyncio.to_thread(
+                persistence.create_transfer_record,
                 room_name=request.room_name or "unknown",
                 agent_a=request.agent_a_identity or "unknown",
                 summary=summary,
@@ -525,7 +528,9 @@ async def initiate_transfer(request: TransferRequest) -> TransferResponse:
             )
             summary = chat_completion.choices[0].message.content
             logger.info("Generated Groq summary for transfer")
-            rec_id = persistence.create_transfer_record(
+            # Optimization: Offload sync DB insert to thread pool to avoid blocking event loop
+            rec_id = await asyncio.to_thread(
+                persistence.create_transfer_record,
                 room_name=request.room_name or "unknown",
                 agent_a=request.agent_a_identity or "unknown",
                 summary=summary,
@@ -544,7 +549,9 @@ async def initiate_transfer(request: TransferRequest) -> TransferResponse:
                 "Mock Summary (fallback due to Groq error): "
                 f"{request.call_context[:120]}"[:120] + "..."
             )
-            rec_id = persistence.create_transfer_record(
+            # Optimization: Offload sync DB insert to thread pool to avoid blocking event loop
+            rec_id = await asyncio.to_thread(
+                persistence.create_transfer_record,
                 room_name=request.room_name or "unknown",
                 agent_a=request.agent_a_identity or "unknown",
                 summary=fallback,
@@ -577,7 +584,12 @@ async def complete_transfer(request: CompleteTransferRequest) -> SuccessResponse
             # Optionally update agent_b for persisted record
             if request.transfer_id:
                 try:
-                    updated = persistence.set_agent_b(request.transfer_id, request.agent_b_identity)
+                    # Optimization: Offload sync DB update to thread pool to avoid blocking event loop
+                    updated = await asyncio.to_thread(
+                        persistence.set_agent_b,
+                        request.transfer_id,
+                        request.agent_b_identity
+                    )
                     if updated:
                         logger.info(f"Updated transfer {request.transfer_id} with agent_b {request.agent_b_identity}")
                 except Exception as e:
@@ -601,7 +613,12 @@ async def complete_transfer(request: CompleteTransferRequest) -> SuccessResponse
 @app.get("/transfers")
 async def list_transfers(room_name: str | None = None, limit: int = 50) -> TransferListResponse:
     try:
-        rows = persistence.list_transfers(room_name=room_name, limit=limit)
+        # Optimization: Offload sync DB read to thread pool to avoid blocking event loop
+        rows = await asyncio.to_thread(
+            persistence.list_transfers,
+            room_name=room_name,
+            limit=limit
+        )
         return TransferListResponse(transfers=[TransferRecord(**r) for r in rows])
     except Exception as e:
         logger.error(f"Error listing transfers: {e}")
@@ -609,7 +626,8 @@ async def list_transfers(room_name: str | None = None, limit: int = 50) -> Trans
 
 @app.get("/transfers/{transfer_id}")
 async def get_transfer(transfer_id: str) -> TransferRecord:
-    rec = persistence.get_transfer(transfer_id)
+    # Optimization: Offload sync DB read to thread pool to avoid blocking event loop
+    rec = await asyncio.to_thread(persistence.get_transfer, transfer_id)
     if not rec:
         raise HTTPException(status_code=404, detail="Transfer not found")
     return TransferRecord(**rec)
