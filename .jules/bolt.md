@@ -1,0 +1,3 @@
+## 2025-02-14 - Blocking SQLite Operations in FastAPI Event Loop
+**Learning:** Even though SQLite operations via the `sqlite3` standard library are typically fast for low volume, they are synchronous. In an asynchronous FastAPI application, calling these database operations directly inside `async def` endpoints blocks the main asyncio event loop, causing requests to process serially and severely degrading concurrency.
+**Action:** Always explicitly wrap all blocking database calls (like `sqlite3` execute/commit) with `await asyncio.to_thread(func, *args, **kwargs)` in FastAPI when using `async def` routes, to offload them to a separate thread pool and ensure high concurrency.
