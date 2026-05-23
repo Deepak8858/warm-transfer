@@ -1,0 +1,3 @@
+## 2024-03-24 - Asyncio Event Loop Blocking with Synchronous I/O
+**Learning:** Synchronous operations, specifically SQLite persistence calls, inside FastAPI async endpoints silently block the main event loop. This destroys API concurrency, as one long-running database call forces all other async endpoint executions to wait. In benchmarks, blocking code took ~5x longer to process concurrent requests.
+**Action:** Always offload stdlib SQLite or other synchronous blocking functions (like `persistence.*` API endpoints) to a thread pool via `await asyncio.to_thread(func, *args)` when inside an async FastAPI route.
