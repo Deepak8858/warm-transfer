@@ -1,0 +1,3 @@
+## 2024-06-05 - Non-blocking I/O for LLM APIs in FastAPI
+**Learning:** The FastAPI backend event loop can be unintentionally blocked by synchronous API clients like `Groq`, especially during AI completions inside async endpoint definitions. While standard I/O (like database or audio TTS generation) blocking the event loop is common, using blocking API clients directly within async def endpoints forces the ASGI server to wait for network IO synchronously on the main thread, negating the concurrency benefits of ASGI.
+**Action:** Always use asynchronous clients (`AsyncGroq`) and `await` for external API calls within FastAPI async routes to ensure concurrent handling of multiple user requests.
