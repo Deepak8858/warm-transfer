@@ -198,37 +198,28 @@ async def list_rooms():
 
 async def remove_participant_from_room(room_name: str, identity: str):
     """
-    Remove a participant from a room (for transfer completion)
+    Remove a participant from a room (for transfer completion).
     """
     try:
         lk_api = get_livekit_api()
-        # This requires finding the participant first
-        participants = await lk_api.room.list_participants(
-            api.ListParticipantsRequest(room=room_name)
-        )
-        
-        # Find the participant by identity
-        target_participant = None
-        for participant in participants.participants:
-            if participant.identity == identity:
-                target_participant = participant
-                break
-        
-        if target_participant:
-            await lk_api.room.remove_participant(
-                api.RoomParticipantIdentity(
-                    room=room_name,
-                    identity=identity
-                )
+        # Optimization: Remove the redundant network round-trip of `list_participants`.
+        # Instead, we directly attempt to remove the participant. LiveKit will raise an exception (like 404)
+        # if the participant is not in the room. We gracefully catch and handle this exception.
+        await lk_api.room.remove_participant(
+            api.RoomParticipantIdentity(
+                room=room_name,
+                identity=identity
             )
-            logger.info(f"Removed participant {identity} from room {room_name}")
-            return True
-        else:
-            logger.warning(f"Participant {identity} not found in room {room_name}")
-            return False
-            
+        )
+        logger.info(f"Removed participant {identity} from room {room_name}")
+        return True
     except Exception as e:
-        logger.error(f"Error removing participant: {str(e)}")
+        # Check if the error is a missing participant error (LiveKit typically throws 404/not found errors)
+        error_msg = str(e).lower()
+        if "not found" in error_msg or "404" in error_msg:
+            logger.warning(f"Participant {identity} not found in room {room_name}")
+        else:
+            logger.error(f"Error removing participant: {str(e)}")
         return False
 
 # Pydantic models for request/response
