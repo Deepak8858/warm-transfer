@@ -1,0 +1,3 @@
+## 2025-05-15 - Fast API Async Loop Blocked by Synchronous Clients
+**Learning:** Instantiating and using synchronous clients (like `Groq`) inside FastAPI `async def` endpoints blocks the main asyncio event loop during network I/O, creating a severe performance bottleneck for concurrent requests.
+**Action:** When working in FastAPI async routes, always use the asynchronous version of network clients (e.g., `AsyncGroq` instead of `Groq`) and `await` their responses. If an asynchronous client is completely unavailable, the synchronous calls must be wrapped in `asyncio.to_thread`.
