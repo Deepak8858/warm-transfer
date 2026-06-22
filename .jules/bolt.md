@@ -1,0 +1,3 @@
+## 2024-05-23 - [Optimized LiveKit Participant Removal]
+**Learning:** The LiveKit API (`lk_api.room.remove_participant`) allows directly passing a `RoomParticipantIdentity` to remove a participant. There is no need to list all participants and perform a client-side search first. Trying to remove a participant that doesn't exist gracefully raises an exception, which acts as a 404.
+**Action:** Always prefer direct action APIs that use identities/IDs over read-then-filter patterns to avoid unnecessary O(n) lookups and extra network round-trips. Catch the resulting expected exception to handle missing entities gracefully.
