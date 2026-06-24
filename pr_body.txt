@@ -1,0 +1,4 @@
+💡 What: Optimized the `remove_participant_from_room` function in `backend/main.py` to directly remove a participant using `lk_api.room.remove_participant` and handled expected 404 (participant missing) errors with a try-except block instead of relying on a pre-fetch lookup over the network.
+🎯 Why: The original logic called `list_participants` to fetch all participants in a room before executing a removal operation. This check resulted in a redundant network request blocking the completion transfer response unnecessarily.
+📊 Impact: Eliminates an entire network roundtrip API call to LiveKit (`list_participants`) per transfer completion, lowering endpoint latency when completing warm transfers.
+🔬 Measurement: Verify completion transfer logic execution speeds when users request an agent transfer before and after the change; observe that test endpoints correctly handle exceptions silently and quickly pass.
