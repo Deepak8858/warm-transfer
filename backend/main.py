@@ -411,14 +411,16 @@ async def get_rooms() -> RoomsResponse:
     try:
         rooms = await list_rooms()
         
-        room_list = []
-        for room in rooms:
-            room_list.append(RoomInfo(
+        # Optimized mapping: list comprehension is faster than iterative .append()
+        room_list = [
+            RoomInfo(
                 name=room.name,
                 sid=room.sid,
                 num_participants=room.num_participants,
                 creation_time=room.creation_time
-            ))
+            )
+            for room in rooms
+        ]
         
         logger.info(f"Listed {len(room_list)} active rooms")
         return RoomsResponse(rooms=room_list)
@@ -442,9 +444,11 @@ async def get_participants(room_name: str) -> ParticipantsResponse:
         participants = await lk_api.room.list_participants(
             api.ListParticipantsRequest(room=room_name)
         )
-        infos: list[ParticipantInfo] = []
-        for p in participants.participants:
-            infos.append(ParticipantInfo(identity=p.identity, name=p.name, metadata=getattr(p, 'metadata', None)))
+        # Optimized mapping: list comprehension provides measurable performance gain over .append()
+        infos: list[ParticipantInfo] = [
+            ParticipantInfo(identity=p.identity, name=p.name, metadata=getattr(p, 'metadata', None))
+            for p in participants.participants
+        ]
         return ParticipantsResponse(room=room_name, participants=infos)
     except Exception as e:
         logger.warning(f"Error fetching participants for {room_name}: {e}")
