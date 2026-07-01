@@ -1,0 +1,3 @@
+## 2024-07-01 - Avoid Redundant Network Calls in LiveKit APIs
+**Learning:** In `backend/main.py`, `remove_participant_from_room` was doing a `list_participants` call just to check if the participant existed before calling `remove_participant`. This adds an unnecessary network round-trip. LiveKit APIs throw exceptions for missing participants which can just be caught.
+**Action:** Always call mutative/removal endpoints directly and catch their expected "not found" exceptions instead of "check-then-act" patterns that double network overhead.
