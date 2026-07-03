@@ -7,7 +7,7 @@ import os
 import logging
 import time
 import asyncio
-from groq import Groq
+from groq import AsyncGroq
 from livekit import api
 from contextlib import asynccontextmanager
 try:
@@ -315,9 +315,11 @@ async def ai_voice(req: VoiceRequest):
             reply = f"You said: {req.prompt}"
         else:
             global groq_client
+            # Performance optimization: Use AsyncGroq to prevent blocking the
+            # single-threaded FastAPI event loop, massively improving concurrency.
             if groq_client is None:
-                groq_client = Groq(api_key=GROQ_API_KEY)
-            chat_completion = groq_client.chat.completions.create(
+                groq_client = AsyncGroq(api_key=GROQ_API_KEY)
+            chat_completion = await groq_client.chat.completions.create(
                 messages=[
                     {"role": "system", "content": "You are a helpful realtime voice assistant."},
                     {"role": "user", "content": req.prompt},
@@ -500,12 +502,14 @@ async def initiate_transfer(request: TransferRequest) -> TransferResponse:
             )
 
         # Attempt real Groq call
+        # Performance optimization: Use AsyncGroq instead of Groq to prevent blocking
+        # the FastAPI event loop during network requests, allowing for higher concurrency.
         global groq_client
         if groq_client is None:
-            groq_client = Groq(api_key=GROQ_API_KEY)
+            groq_client = AsyncGroq(api_key=GROQ_API_KEY)
 
         try:
-            chat_completion = groq_client.chat.completions.create(
+            chat_completion = await groq_client.chat.completions.create(
                 messages=[
                     {
                         "role": "system",
