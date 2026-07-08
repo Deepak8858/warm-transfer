@@ -1,0 +1,3 @@
+## 2025-07-08 - LiveKit participant removal optimization
+**Learning:** LiveKit participant removal in `backend/main.py` is optimized by directly using `api.RoomParticipantIdentity(room=room_name, identity=identity)` with `lk_api.room.remove_participant` instead of listing participants first, eliminating a redundant network round-trip. Missing participants gracefully throw an exception in this API flow; this expected 404 should be caught and logged as a `logger.warning` to maintain log hygiene without raising false-positive errors.
+**Action:** Always attempt direct target actions with expected error handling instead of listing+filtering first when working with LiveKit APIs to avoid unnecessary N+1 network requests.
